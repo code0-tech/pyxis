@@ -37,7 +37,6 @@ module Pyxis
 
       desc 'build', 'Start a reticulum build with specific versions'
       method_option :aquila_sha, desc: 'Commit SHA of aquila to build', type: :string
-      method_option :draco_sha, desc: 'Commit SHA of draco to build', type: :string
       method_option :sagittarius_sha, desc: 'Commit SHA of sagittarius to build', type: :string
       method_option :sculptor_sha, desc: 'Commit SHA of sculptor to build', type: :string
       method_option :taurus_sha, desc: 'Commit SHA of taurus to build', type: :string
@@ -47,7 +46,6 @@ module Pyxis
 
         version_overrides = {
           aquila: options[:aquila_sha],
-          draco: options[:draco_sha],
           sagittarius: options[:sagittarius_sha],
           sculptor: options[:sculptor_sha],
           taurus: options[:taurus_sha],
