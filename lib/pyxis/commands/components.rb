@@ -35,9 +35,63 @@ module Pyxis
         result
       end
 
+      desc 'compare', 'Compare component versions of two reticulum builds'
+      exclusive do
+        at_least_one do
+          method_option :first_build,
+                        aliases: '-fb',
+                        desc: 'The first build ID',
+                        required: false,
+                        type: :numeric
+          method_option :first_container_tag,
+                        aliases: '-fc',
+                        desc: 'The first container tag excluding variant modifiers',
+                        required: false,
+                        type: :string
+        end
+      end
+      exclusive do
+        at_least_one do
+          method_option :second_build,
+                        aliases: '-sb',
+                        desc: 'The second build ID',
+                        required: false,
+                        type: :numeric
+          method_option :second_container_tag,
+                        aliases: '-sc',
+                        desc: 'The second container tag excluding variant modifiers',
+                        required: false,
+                        type: :string
+        end
+      end
+      def compare
+        comparison = ManagedVersioning::ComponentComparer.new(
+          ManagedVersioning::ComponentInfo.new(
+            build_id: options[:first_build],
+            container_tag: options[:first_container_tag]
+          ),
+          ManagedVersioning::ComponentInfo.new(
+            build_id: options[:second_build],
+            container_tag: options[:second_container_tag]
+          )
+        ).execute
+
+        raise Pyxis::MessageError, 'One of the builds does not exist' if comparison.nil?
+
+        result = 'Comparison of each component'
+        comparison.each do |component, component_comparison|
+          commit_range = Presenter::CommitRange.new(
+            component_comparison[:project],
+            component_comparison[:first_version],
+            component_comparison[:second_version]
+          ).as_markdown
+          result += "\n#{component}: #{commit_range}"
+        end
+        result
+      end
+
       desc 'build', 'Start a reticulum build with specific versions'
       method_option :aquila_sha, desc: 'Commit SHA of aquila to build', type: :string
-      method_option :draco_sha, desc: 'Commit SHA of draco to build', type: :string
       method_option :sagittarius_sha, desc: 'Commit SHA of sagittarius to build', type: :string
       method_option :sculptor_sha, desc: 'Commit SHA of sculptor to build', type: :string
       method_option :taurus_sha, desc: 'Commit SHA of taurus to build', type: :string
@@ -47,7 +101,6 @@ module Pyxis
 
         version_overrides = {
           aquila: options[:aquila_sha],
-          draco: options[:draco_sha],
           sagittarius: options[:sagittarius_sha],
           sculptor: options[:sculptor_sha],
           taurus: options[:taurus_sha],
