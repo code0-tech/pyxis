@@ -46,7 +46,7 @@ module Pyxis
         )
 
         if pipeline.response.status != 201
-          logger.warn('Failed to create pipeline for canary release', response: response.body)
+          logger.warn('Failed to create pipeline for canary release', response: pipeline.response.body)
           raise Pyxis::MessageError, 'Failed to create pipeline'
         end
 
