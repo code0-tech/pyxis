@@ -96,15 +96,16 @@ module Pyxis
       method_option :sculptor_sha, desc: 'Commit SHA of sculptor to build', type: :string
       method_option :taurus_sha, desc: 'Commit SHA of taurus to build', type: :string
       method_option :velorum_sha, desc: 'Commit SHA of velorum to build', type: :string
+      method_option :branch, desc: 'Branch name to search in all components', type: :string
       def build
         assert_executed_by_known_team_member!
 
         version_overrides = {
-          aquila: options[:aquila_sha],
-          sagittarius: options[:sagittarius_sha],
-          sculptor: options[:sculptor_sha],
-          taurus: options[:taurus_sha],
-          velorum: options[:velorum_sha],
+          aquila: options[:aquila_sha] || commit_sha_at_branch(:aquila, options[:branch]),
+          sagittarius: options[:sagittarius_sha] || commit_sha_at_branch(:sagittarius, options[:branch]),
+          sculptor: options[:sculptor_sha] || commit_sha_at_branch(:sculptor, options[:branch]),
+          taurus: options[:taurus_sha] || commit_sha_at_branch(:taurus, options[:branch]),
+          velorum: options[:velorum_sha] || commit_sha_at_branch(:velorum, options[:branch]),
         }.compact
 
         pipeline = Pyxis::Services::CreateReticulumBuildService.new(version_overrides).execute
@@ -142,6 +143,15 @@ module Pyxis
         def updater(component)
           component_project_class = Pyxis::Project.const_get(component.capitalize)
           Pyxis::ManagedVersioning::ComponentUpdater.new(component_project_class)
+        end
+
+        def commit_sha_at_branch(component, branch)
+          return nil if branch.nil?
+
+          component_project_class = Pyxis::Project.get_project(component)
+          GithubClient.octokit.branch(component_project_class.github_path, branch).commit.sha
+        rescue Octokit::NotFound
+          nil
         end
       end
     end
